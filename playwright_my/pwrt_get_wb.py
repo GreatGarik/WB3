@@ -6,16 +6,32 @@ from playwright.async_api import async_playwright, expect
 from bs4 import BeautifulSoup
 import asyncio
 
+async def scroll_to_bottom(page, max_rounds=20):
+    previous_height = 0
+
+    for _ in range(max_rounds):
+        height = await page.evaluate("document.body.scrollHeight")
+        if height == previous_height:
+            break
+
+        previous_height = height
+        await page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+        await page.wait_for_timeout(1000)
+
+
 async def fetch_page_content(page):
     """Переходит на страницу, делает скриншот и возвращает её содержимое."""
     await page.goto('https://www.wildberries.ru/lk/basket')
     # Ожидание загрузки нужного селектора
     # Делаем скриншот
-    await asyncio.sleep(random.randint(40, 60))
+    await asyncio.sleep(random.randint(5, 10))
     await page.screenshot(path='basket_screenshot2.png', full_page=True)
     try:
-        await page.wait_for_selector('.basket-section__header', timeout=70000)
-        await asyncio.sleep(random.randint(40, 60))
+
+        await scroll_to_bottom(page)
+
+        #await page.wait_for_selector('.basket-section__header', timeout=70000)
+        #await asyncio.sleep(random.randint(40, 60))
         # Делаем скриншот
         await page.screenshot(path='basket_screenshot.png', full_page=True)
     except Exception as e:
@@ -26,14 +42,30 @@ async def fetch_page_content(page):
 async def extract_data(soup):
     """Извлекает данные из HTML."""
     items = []
-    product_blocks = soup.find_all('div', class_="accordion__list-item list-item j-b-basket-item")
+    product_blocks = soup.find_all('div', class_="listItemWrap--Um_VB j-b-basket-item")
 
     for block in product_blocks:
         try:
             # Извлечение названия товара и его ссылки
-            item_link = (block.find('a', class_="img-plug list-item__good-img j-product-popup")
-                         or block.find('a', class_="good-info__title j-product-popup")
-                         or block.find('a', class_="good-info__title"))
+            links = block.find_all("a")
+
+            item_link = next(
+                (
+                    a for a in links
+                    if "img-plug" in a.get("class", [])
+                       and any(cls.startswith("goodImg--") for cls in a.get("class", []))
+                ),
+                None
+            )
+
+            if item_link is None:
+                item_link = next(
+                    (
+                        a for a in links
+                        if any(cls.startswith("goodInfoTitle--") for cls in a.get("class", []))
+                    ),
+                    None
+                )
             name = item_link.get('title') or ''
             if not name:
                 img = item_link.find('img')
@@ -49,7 +81,11 @@ async def extract_data(soup):
 
             # Извлечение цен — ищем все элементы внутри блока, где может быть цена
             price_elems = block.select(
-                '.list-item__price-wallet, .list-item__price-new, .list-item__price')  # расширенный селектор
+                '.list-item__price-wallet, '
+                '.list-item__price-new, '
+                '.list-item__price, '
+                '[class*="listItemPriceWallet--"]'
+            )  # расширенный селектор
             prices = []
             for el in price_elems:
                 text = el.get_text(separator=' ', strip=True)
@@ -95,7 +131,7 @@ async def superdata():
         #Новое
         context = await p.chromium.launch_persistent_context(
             user_data_dir="./wb-profile",
-            headless=False,  # для первого входа и проверки
+            headless=True,  # для первого входа и проверки
             args=["--no-sandbox"],
         )
 
@@ -107,6 +143,7 @@ async def superdata():
             #await asyncio.sleep(120)
             soup = BeautifulSoup(content, 'html.parser')
             sup = await extract_data(soup)
+            print(sup)
             #await context.storage_state(path='state.json')
         except Exception as e:
             logging.error(f"Произошла ошибка: {e}")
