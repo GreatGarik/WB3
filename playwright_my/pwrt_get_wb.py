@@ -77,6 +77,7 @@ async def superdata():
     sup = []
 
     async with async_playwright() as p:
+        ''' СТАРОЕ
         browser = await p.chromium.launch(headless=True, args=[
             '--disable-blink-features=AutomationControlled',
             '--no-sandbox',
@@ -89,21 +90,29 @@ async def superdata():
             user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36',
             storage_state='state.json'
         )
-        page = await context.new_page()
-        await page.evaluate("navigator.__proto__.webdriver = undefined")
+        '''
 
+        #Новое
+        context = await p.chromium.launch_persistent_context(
+            user_data_dir="./wb-profile",
+            headless=True,  # для первого входа и проверки
+            args=["--no-sandbox"],
+        )
+
+        #await page.evaluate("navigator.__proto__.webdriver = undefined")
 
         try:
+            page = await context.new_page()
             content = await fetch_page_content(page)
             #await asyncio.sleep(120)
             soup = BeautifulSoup(content, 'html.parser')
             sup = await extract_data(soup)
-            print(sup)
-            await context.storage_state(path='state.json')
+            #await context.storage_state(path='state.json')
         except Exception as e:
             logging.error(f"Произошла ошибка: {e}")
         finally:
-            await browser.close()
+            #await browser.close()
+            await context.close()
 
     return sup
 
