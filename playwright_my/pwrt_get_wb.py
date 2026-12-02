@@ -95,7 +95,7 @@ async def superdata():
         #Новое
         context = await p.chromium.launch_persistent_context(
             user_data_dir="./wb-profile",
-            headless=True,  # для первого входа и проверки
+            headless=False,  # для первого входа и проверки
             args=["--no-sandbox"],
         )
 
