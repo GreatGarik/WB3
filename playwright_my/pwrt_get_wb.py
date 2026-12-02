@@ -132,7 +132,14 @@ async def superdata():
         context = await p.chromium.launch_persistent_context(
             user_data_dir="./wb-profile",
             headless=True,  # для первого входа и проверки
-            args=["--no-sandbox"],
+            args=[
+                '--disable-blink-features=AutomationControlled',
+                '--no-sandbox',
+                '--disable-setuid-sandbox',
+                '--disable-infobars',
+                '--disable-extensions',
+                '--window-size=1920,1080'
+            ],
         )
 
         #await page.evaluate("navigator.__proto__.webdriver = undefined")
