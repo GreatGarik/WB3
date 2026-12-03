@@ -27,7 +27,7 @@ async def send_message(bot, admin_id, katerina_id, slp=None):
         for text in lst:
             await asyncio.sleep(1)
             await bot.send_message(admin_id, text=text)
-            #await bot.send_message(katerina_id, text=text)
+            await bot.send_message(katerina_id, text=text)
 
 
 # Функция конфигурирования и запуска бота
