@@ -22,6 +22,7 @@ async def scroll_to_bottom(page, max_rounds=20):
 async def fetch_page_content(page):
     """Переходит на страницу, делает скриншот и возвращает её содержимое."""
     await page.goto('https://www.wildberries.ru/lk/basket')
+    await asyncio.sleep(random.randint(90, 120))
     # Ожидание загрузки нужного селектора
     # Делаем скриншот
     await asyncio.sleep(random.randint(5, 10))
@@ -29,6 +30,7 @@ async def fetch_page_content(page):
     try:
 
         await scroll_to_bottom(page)
+        await asyncio.sleep(random.randint(5, 10))
 
         #await page.wait_for_selector('.basket-section__header', timeout=70000)
         #await asyncio.sleep(random.randint(40, 60))
