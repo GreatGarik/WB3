@@ -131,7 +131,8 @@ async def superdata():
         #Новое
         context = await p.chromium.launch_persistent_context(
             user_data_dir="./wb-profile",
-            headless=True,  # для первого входа и проверки
+            headless=False,  # для первого входа и проверки
+            user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36',
             args=[
                 '--disable-blink-features=AutomationControlled',
                 '--no-sandbox',
